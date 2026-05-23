@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Secure Media Vault</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <div class="vault-container">
+        
+        <div id="selectionScreen" class="selection-screen active-view">
+            <div class="terminal-header">
+                <div class="terminal-dot red"></div>
+                <div class="terminal-dot yellow"></div>
+                <div class="terminal-dot green"></div>
+                <span class="terminal-title">CORE_SYSTEM_INTERFACE //</span>
+            </div>
+            <h2>SECURE MEDIA VAULT</h2>
+            <p>Select operation vector mode to initialize protocol</p>
+            <div class="choices-stack">
+                <button id="modeHideBtn" class="choice-btn"><span class="btn-num">01</span> Encrypt & Hide Message</button>
+                <button id="modeExtractBtn" class="choice-btn"><span class="btn-num">02</span> Extract & Decrypt Message</button>
+            </div>
+        </div>
+
+        <div id="appWorkspace" class="app-interface">
+            
+            <nav class="tabs-navbar">
+                <button id="tabHide" class="tab-trigger active">Hide Message</button>
+                <button id="tabExtract" class="tab-trigger">Extract Message</button>
+                <button id="backMenuBtn" class="back-menu-btn">← Terminate Session</button>
+            </nav>
+
+            <div id="panelHide" class="panel-content active">
+                <div class="form-block">
+                    <label class="cyber-label"><span class="accent-color">//</span> Select Cover Image (BMP Format Only):</label>
+                    <div id="dropZoneHide" class="upload-dropzone">
+                        <div class="upload-icon">📁</div>
+                        <p id="infoHide">Click or Drag & Drop original .bmp file here</p>
+                        <input type="file" id="fileInputHide" class="file-input-hidden" accept=".bmp">
+                    </div>
+                </div>
+
+                <div class="form-block">
+                    <label class="cyber-label"><span class="accent-color">//</span> Secret Message String:</label>
+                    <textarea id="secretText" placeholder="Type confidential text payload here..."></textarea>
+                </div>
+
+                <div class="form-block">
+                    <label class="cyber-label"><span class="accent-color">//</span> Secret Password (XOR Passkey):</label>
+                    <input type="password" id="hidePassword" placeholder="Enter security passphrase">
+                </div>
+
+                <button id="btnHideProcess" class="action-submit-btn basic-action">Compile & Embed Payload</button>
+                <button id="btnHideDownload" class="action-submit-btn download-btn" disabled>Download Secure BMP</button>
+
+                <div class="status-container">
+                    <div class="status-header">
+                        <span>Status Matrix:</span>
+                        <span id="hideStatus" class="status-text text-idle">System idling. Standby.</span>
+                    </div>
+                    <div class="progress-bar-track"><div id="hideProgress" class="progress-fill"></div></div>
+                </div>
+            </div>
+
+            <div id="panelExtract" class="panel-content">
+                <div class="form-block">
+                    <label class="cyber-label"><span class="accent-color">//</span> Select Encrypted Stego Image:</label>
+                    <div id="dropZoneExtract" class="upload-dropzone">
+                        <div class="upload-icon">🔒</div>
+                        <p id="infoExtract">Click or Drag & Drop processed stego .bmp file here</p>
+                        <input type="file" id="fileInputExtract" class="file-input-hidden" accept=".bmp">
+                    </div>
+                </div>
+
+                <div class="form-block">
+                    <label class="cyber-label"><span class="accent-color">//</span> Decryption Password:</label>
+                    <input type="password" id="extractPassword" placeholder="Input authorization passcode">
+                </div>
+
+                <button id="btnExtractProcess" class="action-submit-btn extract-action">Execute Extraction Sequence</button>
+
+                <div class="status-container" style="margin-bottom: 20px;">
+                    <div class="status-header">
+                        <span>Status Matrix:</span>
+                        <span id="extractStatus" class="status-text text-idle">Awaiting stego source profile.</span>
+                    </div>
+                    <div class="progress-bar-track"><div id="extractProgress" class="progress-fill"></div></div>
+                </div>
+
+                <div class="form-block">
+                    <label class="cyber-label"><span class="accent-color">//</span> Decrypted Output Message Space:</label>
+                    <div id="extractOutput" class="output-well">—</div>
+                </div>
+                <button id="btnCopy" class="action-submit-btn copy-btn" disabled>Copy Decrypted Message</button>
+            </div>
+
+        </div>
+
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
