@@ -16,7 +16,6 @@ const panelExtract = document.getElementById('panelExtract');
 // Initial setup
 tabExtract.style.display = 'none'; 
 
-// Main Screen Navigations
 modeHideBtn.addEventListener('click', () => {
   selectionScreen.style.display = 'none';
   appWorkspace.style.display = 'block';
@@ -32,7 +31,6 @@ modeExtractBtn.addEventListener('click', () => {
 backMenuBtn.addEventListener('click', () => {
   appWorkspace.style.display = 'none';
   selectionScreen.style.display = 'block';
-  // Reset state
   tabExtract.style.display = 'none';
 });
 
@@ -60,6 +58,7 @@ tabExtract.addEventListener('click', switchToExtractTab);
 let hideFileBuffer = null;
 let extractFileBuffer = null;
 let generatedBlobUrl = null;
+let stegoImageBuffer = null;
 
 function setupFileUpload(dropZoneId, fileInputId, infoId, callback) {
   const dropZone = document.getElementById(dropZoneId);
@@ -68,7 +67,6 @@ function setupFileUpload(dropZoneId, fileInputId, infoId, callback) {
 
   dropZone.addEventListener('click', () => fileInput.click());
   
-  // Drag and Drop Effects
   dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('drag-active'); });
   dropZone.addEventListener('dragleave', () => { dropZone.classList.remove('drag-active'); });
   dropZone.addEventListener('drop', (e) => {
@@ -101,18 +99,39 @@ function handleFile(file, infoText, callback) {
   }
 }
 
-// Fixed Target IDs matching the actual DOM elements
 setupFileUpload('dropZoneHide', 'fileInputHide', 'infoHide', (buffer) => { hideFileBuffer = buffer; });
 setupFileUpload('dropZoneExtract', 'fileInputExtract', 'infoExtract', (buffer) => { extractFileBuffer = buffer; });
 
 // ============================================================================
-// 3. CORE CRYPTO LAYER: EXACT C++ BIT-MAPPING (XOR + LSB OFFSET 54)
+// 3. NEW CRYPTO LAYER: EXACT MATCH WITH C++ NO-XOR SUBSTITUTION MATRIX
 // ============================================================================
-function processDataXOR(dataBytes, password) {
-  const passLen = password.length;
+
+// Encryption JavaScript (Exact copy of C++ Math)
+function encryptSubstitution(dataBytes, password) {
+  let passLen = password.length;
+  let shiftValue = 0;
+  
+  for (let i = 0; i < passLen; i++) {
+    shiftValue += password.charCodeAt(i);
+  }
+
   for (let i = 0; i < dataBytes.length; i++) {
-    const passwordChar = password.charCodeAt(i % passLen);
-    dataBytes[i] = dataBytes[i] ^ passwordChar;
+    dataBytes[i] = (dataBytes[i] + shiftValue + i) % 256;
+  }
+  return dataBytes;
+}
+
+// Decryption JavaScript (Exact copy of C++ Math)
+function decryptSubstitution(dataBytes, password) {
+  let passLen = password.length;
+  let shiftValue = 0;
+  
+  for (let i = 0; i < passLen; i++) {
+    shiftValue += password.charCodeAt(i);
+  }
+
+  for (let i = 0; i < dataBytes.length; i++) {
+    dataBytes[i] = (dataBytes[i] - shiftValue - i + (256 * 10)) % 256;
   }
   return dataBytes;
 }
@@ -130,13 +149,15 @@ document.getElementById('btnHideProcess').addEventListener('click', () => {
   }
 
   status.className = "status-text text-process";
-  status.innerText = "Encrypting message via XOR byte manipulation...";
-  progressBar.style.width = "30% ";
+  status.innerText = "Encrypting message via Substitution Matrix logic...";
+  progressBar.style.width = "30%";
 
   setTimeout(() => {
     let encoder = new TextEncoder();
     let textBytes = encoder.encode(secretText);
-    textBytes = processDataXOR(textBytes, password);
+    
+    // Changing to No-XOR Dynamic Shift Encryption
+    textBytes = encryptSubstitution(textBytes, password);
 
     let imageBuffer = new Uint8Array(hideFileBuffer);
     let startOffset = 54; 
@@ -169,6 +190,8 @@ document.getElementById('btnHideProcess').addEventListener('click', () => {
       }
     }
 
+    stegoImageBuffer = new Uint8Array(imageBuffer);
+    
     const blob = new Blob([imageBuffer], { type: 'image/bmp' });
     generatedBlobUrl = URL.createObjectURL(blob);
 
@@ -177,9 +200,9 @@ document.getElementById('btnHideProcess').addEventListener('click', () => {
     status.innerHTML = "[+] Stego Matrix Compiled Successfully!";
     document.getElementById('btnHideDownload').disabled = false;
 
-    setTimeout(() => {
-      switchToExtractTab();
-    }, 1500);
+    // Fixed Automatic Migration: Loading buffer but STAYING on screen to let user download
+    extractFileBuffer = stegoImageBuffer;
+    document.getElementById('infoExtract').innerText = "AUTO-LOADED // secure_stego_output.bmp";
 
   }, 1000);
 });
@@ -193,6 +216,11 @@ document.getElementById('btnHideDownload').addEventListener('click', () => {
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
+    
+    // Automatically shift to extraction screen ONLY AFTER user actually downloads the file!
+    setTimeout(() => {
+      switchToExtractTab();
+    }, 1000);
   }
 });
 
@@ -219,7 +247,6 @@ document.getElementById('btnExtractProcess').addEventListener('click', () => {
     let imageBuffer = new Uint8Array(extractFileBuffer);
     let startOffset = 54;
 
-    // Extract length
     let textLength = 0;
     for (let bit = 0; bit < 8; bit++) {
       let extractedBit = imageBuffer[startOffset] & 1;
@@ -235,7 +262,6 @@ document.getElementById('btnExtractProcess').addEventListener('click', () => {
       return;
     }
 
-    // Extract bytes
     let extractedBytes = new Uint8Array(textLength);
     for (let i = 0; i < textLength; i++) {
       let currentByte = 0;
@@ -247,11 +273,10 @@ document.getElementById('btnExtractProcess').addEventListener('click', () => {
       extractedBytes[i] = currentByte;
     }
 
-    // Decrypt
-    extractedBytes = processDataXOR(extractedBytes, password);
+    // Changing to No-XOR Dynamic Shift Decryption
+    extractedBytes = decryptSubstitution(extractedBytes, password);
 
-    let decoder = new TextDecoder();
-    let originalText = decoder.decode(extractedBytes);
+    let originalText = new TextDecoder().decode(extractedBytes);
 
     progressBar.style.width = "100%";
     status.className = "status-text text-success";
@@ -262,11 +287,48 @@ document.getElementById('btnExtractProcess').addEventListener('click', () => {
   }, 1000);
 });
 
-// Copy to Clipboard Action
+// ============================================================================
+// 5. SECURE COPY TO CLIPBOARD LAYER
+// ============================================================================
 document.getElementById('btnCopy').addEventListener('click', () => {
   const outputText = document.getElementById('extractOutput').innerText;
-  if (outputText && outputText !== "—") {
-    navigator.clipboard.writeText(outputText);
-    alert("Payload copied to terminal system clipboard!");
+  
+  if (!outputText || outputText === "—") {
+    alert("Matrix Error: No payload available to copy.");
+    return;
+  }
+
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(outputText)
+      .then(() => {
+        alert("Payload successfully copied to terminal system clipboard!");
+      })
+      .catch(err => {
+        executeFallbackCopy(outputText);
+      });
+  } else {
+    executeFallbackCopy(outputText);
   }
 });
+
+function executeFallbackCopy(text) {
+  try {
+    const textArea = document.createElement("textarea");
+    textArea.value = text;
+    textArea.style.position = "fixed";
+    textArea.style.top = "-9999px";
+    textArea.style.left = "-9999px";
+    document.body.appendChild(textArea);
+    textArea.focus();
+    textArea.select();
+    const successful = document.execCommand('copy');
+    document.body.removeChild(textArea);
+    if (successful) {
+      alert("Payload copied to clipboard via system layer fallback!");
+    } else {
+      throw new Error("System command execute rejection.");
+    }
+  } catch (err) {
+    alert("Copy failed. Please manually select the text from the console output area.");
+  }
+}
